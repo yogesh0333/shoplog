@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -e
+cd "$(dirname "$0")"
+
+# Use the pinned Node version if it's already installed through nvm.
+pinned="${NVM_DIR:-$HOME/.nvm}/versions/node/v$(cat .nvmrc)/bin"
+if [ -x "$pinned/node" ]; then
+  export PATH="$pinned:$PATH"
+fi
+
+if [ ! -x node_modules/.bin/expo ]; then
+  npm ci
+fi
+exec npm run demo

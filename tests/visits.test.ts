@@ -148,3 +148,25 @@ test("overlapping wakes and a new save while sending never double-send", async (
   assert.deepEqual(sent, ["one", "two"]);
   db.close();
 });
+
+test("a manual retry after relaunch can skip the saved backoff", async () => {
+  const { store, db } = connect();
+  await store.init();
+  await store.save(visit);
+  const failed = worker(store, async () => {
+    throw new Error("offline");
+  });
+  await failed.wake();
+  failed.stop();
+  assert.equal((await store.today(noon))[0].attempts, 1);
+  let calls = 0;
+  const resumed = worker(store, async () => {
+    calls++;
+  });
+  await resumed.wake();
+  assert.equal(calls, 0);
+  await resumed.wake(true);
+  assert.equal(calls, 1);
+  assert.equal((await store.queueInfo()).count, 0);
+  db.close();
+});
