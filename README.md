@@ -6,7 +6,13 @@ A two-screen React Native app for logging shop visits without a signal. Save a s
 
 <img src="docs/today.png" alt="Today’s visits in airplane mode, with one pending visit and two synced visits" width="265"> &nbsp; <img src="docs/form.png" alt="Log visit form with an order and a restocking note" width="265">
 
-## Run on Android
+## Install on Android
+
+[Download Shoplog 1.0.0 APK](https://github.com/yogesh0333/shoplog/releases/download/v1.0.0/Shoplog-1.0.0-arm64-v8a.apk) · [Release notes and checksum](https://github.com/yogesh0333/shoplog/releases/tag/v1.0.0)
+
+Open the APK on an ARM64 device running Android 7.0 or later. This standalone build works without Expo Go or a development server. For the offline test below, force-stop **Shoplog** and reopen it from the app launcher.
+
+## Run from source on Android
 
 Use Node 22.22.3 (pinned in `.nvmrc`), npm, and a running Android emulator with `adb` on your path. From the repo root on macOS or Linux, run
 
