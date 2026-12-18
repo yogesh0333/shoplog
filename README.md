@@ -22,7 +22,7 @@ Use Node 22.22.3 (pinned in `.nvmrc`), npm, and a running Android emulator with 
 
 The script installs locked dependencies on first use and opens Expo Go through localhost. Allow the initial downloads, including Expo Go for SDK 58 if prompted. Keep the terminal running so Expo Go can reload the JavaScript bundle over the emulator’s ADB connection, even in airplane mode. No API keys or backend are needed.
 
-On Windows, run `npm ci` then `npm run demo`. For an iOS simulator on macOS, use `npm ci` then `npm run ios`. I verified Android only.
+On Windows, run `npm ci` then `npm run demo`. For an iOS simulator on macOS, use `npm ci` then `npm run ios`. I tested the iOS version in Expo Go on an iPhone 17 simulator running iOS 26.1. With **Simulate sync failure** enabled, a visit stayed pending. After force-quitting and reopening Expo Go, the saved visit and note were intact and the visit synced automatically. The iOS test used a simulated endpoint failure. The airplane-mode test ran on Android.
 
 ## Try losing signal
 
