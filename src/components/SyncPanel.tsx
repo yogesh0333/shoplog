@@ -1,7 +1,8 @@
 import { Modal, Pressable, Switch, Text, View } from "react-native";
 import { CloudCheck, CloudOff, RefreshCw, X } from "lucide-react-native";
-import { Action, c, styles as s } from "./ui";
-import type { Visits } from "./useVisits";
+import { Action } from "../components/Action";
+import { c, styles as s } from "../theme";
+import type { Visits } from "../hooks/useVisits";
 
 export function SyncPanel({
   visits,

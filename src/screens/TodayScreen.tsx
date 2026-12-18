@@ -22,17 +22,25 @@ import {
   Wifi,
   ChevronDown,
 } from "lucide-react-native";
-import { Action, c, f, styles as s, dateLabel, timeLabel } from "./ui";
-import { EmptyMap, Skyline } from "./Artwork";
-import { SyncPanel } from "./SyncPanel";
-import type { Visits } from "./useVisits";
-import type { Summary, VisitStore } from "./store";
+import { Action } from "../components/Action";
+import { c, f, styles as s } from "../theme";
+import { EmptyMap, Skyline } from "../components/Artwork";
+import { SyncPanel } from "../components/SyncPanel";
+import type { Visits } from "../hooks/useVisits";
+import type { Summary } from "../models/Visit";
+import { dateLabel, timeLabel } from "../utils/dates";
 
 const tabs = ["All", "Pending", "Synced"] as const;
 type Filter = (typeof tabs)[number];
 
-export function Today({ visits, add }: { visits: Visits; add: () => void }) {
-  const { rows, online, outage, error, today, store } = visits;
+export function TodayScreen({
+  visits,
+  add,
+}: {
+  visits: Visits;
+  add: () => void;
+}) {
+  const { rows, online, outage, error, today, loadPhoto } = visits;
   const [filter, setFilter] = useState<Filter>("All");
   const [panel, setPanel] = useState(false);
   const { top } = useSafeAreaInsets();
@@ -58,7 +66,7 @@ export function Today({ visits, add }: { visits: Visits; add: () => void }) {
           <View style={[s.row, { gap: 1 }]}>
             <Image
               style={{ width: 41, height: 41, marginLeft: -8 }}
-              source={require("../assets/icon.png")}
+              source={require("../../assets/icon.png")}
             />
             <Text style={a.brand}>Shoplog</Text>
           </View>
@@ -150,7 +158,9 @@ export function Today({ visits, add }: { visits: Visits; add: () => void }) {
         <FlatList
           data={lists[filter]}
           keyExtractor={(v) => v.id}
-          renderItem={({ item }) => <VisitCard visit={item} store={store} />}
+          renderItem={({ item }) => (
+            <VisitCard visit={item} loadPhoto={loadPhoto} />
+          )}
           contentContainerStyle={{ flexGrow: 1, padding: 18, gap: 12 }}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
@@ -185,7 +195,13 @@ export function Today({ visits, add }: { visits: Visits; add: () => void }) {
   );
 }
 
-function VisitCard({ visit: v, store }: { visit: Summary; store: VisitStore }) {
+function VisitCard({
+  visit: v,
+  loadPhoto,
+}: {
+  visit: Summary;
+  loadPhoto: Visits["loadPhoto"];
+}) {
   const [photo, setPhoto] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
   const synced = v.syncedAt !== null;
@@ -193,11 +209,10 @@ function VisitCard({ visit: v, store }: { visit: Summary; store: VisitStore }) {
   const color = synced ? c.action : c.amber;
   useEffect(() => {
     if (v.hasPhoto)
-      store
-        .photo(v.id)
+      loadPhoto(v.id)
         .then(setPhoto)
         .catch(() => setPhoto(null));
-  }, [store, v.hasPhoto, v.id]);
+  }, [loadPhoto, v.hasPhoto, v.id]);
   const [bg, fg] = {
     "Order placed": ["#DBF3E4", "#11634F"],
     "Follow-up": ["#E3ECFF", "#345799"],

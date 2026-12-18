@@ -4,12 +4,15 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { VisitStore, type Visit } from "../src/store";
-import { retryDelay, SyncQueue, type Send } from "../src/sync";
+import { VisitRepository } from "../src/repositories/VisitRepository";
+import type { Visit } from "../src/models/Visit";
+import { initialize, type Database } from "../src/database/SQLiteDatabase";
+import type { Send } from "../src/services/VisitApi";
+import { retryDelay, SyncQueue } from "../src/services/SyncService";
 
 function connect(path = ":memory:") {
   const db = new DatabaseSync(path);
-  const store = new VisitStore({
+  const adapter: Database = {
     async execAsync(sql) {
       db.exec(sql);
     },
@@ -22,8 +25,12 @@ function connect(path = ":memory:") {
     async getAllAsync<T>(sql: string, ...args: (string | number | null)[]) {
       return db.prepare(sql).all(...args) as T[];
     },
-  });
-  return { db, store };
+  };
+  return {
+    db,
+    store: new VisitRepository(adapter),
+    init: () => initialize(adapter),
+  };
 }
 const noon = new Date(2026, 6, 10, 12);
 const visit: Visit = {
@@ -34,7 +41,7 @@ const visit: Visit = {
   createdAt: noon.getTime(),
   photo: "data:image/jpeg;base64,abc",
 };
-function worker(store: VisitStore, send: Send, online = () => true) {
+function worker(store: VisitRepository, send: Send, online = () => true) {
   return new SyncQueue(
     store,
     send,
@@ -49,7 +56,7 @@ test("an offline save survives a restart, and a lost acknowledgement is safe to 
   t.after(() => rmSync(dir, { recursive: true }));
   const file = join(dir, "visits.db");
   const first = connect(file);
-  await first.store.init();
+  await first.init();
   await first.store.save(visit);
   let calls = 0;
   await worker(
@@ -62,8 +69,8 @@ test("an offline save survives a restart, and a lost acknowledgement is safe to 
   assert.equal(calls, 0);
   first.db.close();
 
-  const { db, store } = connect(file);
-  await store.init();
+  const { db, store, init } = connect(file);
+  await init();
   assert.equal((await store.today(noon))[0].syncedAt, null);
   assert.equal(await store.photo(visit.id), visit.photo);
   await store.acceptAtStub(visit.id); // simulate a lost response
@@ -85,8 +92,8 @@ test("an offline save survives a restart, and a lost acknowledgement is safe to 
 
 test("a failed row backs off without blocking the next visit, then retries automatically", async (t) => {
   t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: noon.getTime() });
-  const { store, db } = connect();
-  await store.init();
+  const { store, db, init } = connect();
+  await init();
   await store.save(visit);
   await store.save({ ...visit, id: "two" });
   const sent: string[] = [];
@@ -112,8 +119,8 @@ test("a failed row backs off without blocking the next visit, then retries autom
 });
 
 test("today uses local midnights and newest first, while sync includes older days", async () => {
-  const { store, db } = connect();
-  await store.init();
+  const { store, db, init } = connect();
+  await init();
   const midnight = new Date(2026, 6, 10).getTime();
   await store.save({ ...visit, id: "before", createdAt: midnight - 1 });
   await store.save({ ...visit, id: "start", createdAt: midnight });
@@ -133,8 +140,8 @@ test("today uses local midnights and newest first, while sync includes older day
 });
 
 test("overlapping wakes and a new save while sending never double-send", async () => {
-  const { store, db } = connect();
-  await store.init();
+  const { store, db, init } = connect();
+  await init();
   await store.save(visit);
   const sent: string[] = [];
   const q = worker(store, async (v) => {
@@ -150,8 +157,8 @@ test("overlapping wakes and a new save while sending never double-send", async (
 });
 
 test("a manual retry after relaunch can skip the saved backoff", async () => {
-  const { store, db } = connect();
-  await store.init();
+  const { store, db, init } = connect();
+  await init();
   await store.save(visit);
   const failed = worker(store, async () => {
     throw new Error("offline");

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
-import { SQLiteProvider, type SQLiteDatabase } from "expo-sqlite";
+import { SQLiteProvider } from "expo-sqlite";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import {
   useFonts,
@@ -8,20 +8,20 @@ import {
   Manrope_700Bold,
   Manrope_800ExtraBold,
 } from "@expo-google-fonts/manrope";
-import { VisitStore } from "./src/store";
-import { useVisits } from "./src/useVisits";
-import { Today } from "./src/Today";
-import { VisitForm } from "./src/VisitForm";
-import { styles } from "./src/ui";
-
-const initialize = (db: SQLiteDatabase) => new VisitStore(db).init();
+import { initialize } from "./src/database/SQLiteDatabase";
+import { useVisits } from "./src/hooks/useVisits";
+import { TodayScreen } from "./src/screens/TodayScreen";
+import { VisitFormScreen } from "./src/screens/VisitFormScreen";
+import { styles } from "./src/theme";
 
 function Shoplog() {
   const visits = useVisits();
   const [editing, setEditing] = useState(false);
   if (editing)
-    return <VisitForm save={visits.save} close={() => setEditing(false)} />;
-  return <Today visits={visits} add={() => setEditing(true)} />;
+    return (
+      <VisitFormScreen save={visits.save} close={() => setEditing(false)} />
+    );
+  return <TodayScreen visits={visits} add={() => setEditing(true)} />;
 }
 
 export default function App() {

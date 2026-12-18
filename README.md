@@ -29,9 +29,11 @@ To test a failing endpoint while online, tap **Online** and enable **Simulate sy
 
 ## How it works
 
-- [Storage](src/store.ts) uses Expo SQLite. A single insert commits the visit, optional resized JPEG and pending state. The form closes only after that write succeeds. The list uses local midnight boundaries. The queue covers every day.
-- [Sync](src/sync.ts) sends one visit at a time. The local stub records a receipt keyed by the visit UUID. Only an acknowledgement marks the visit synced. If the app stops between those writes, replaying the same UUID is safe. **Synced** means the demo stub accepted the ID. There is no remote backup.
-- [Lifecycle](src/useVisits.ts) checks the queue on launch, save, foregrounding and reconnect. Failed attempts persist in SQLite and retry after 5, 10, 20 seconds and so on, up to five minutes. Other visits can proceed while one waits. **Retry now** bypasses the delay.
+The [screens](src/screens) render visit data and send user actions to [useVisits](src/hooks/useVisits.ts), the view model. The [repository](src/repositories/VisitRepository.ts) owns the queries. The [database module](src/database/SQLiteDatabase.ts) creates the schema. [Services](src/services) handle connectivity, sync, the local endpoint and photos. Shared types, date helpers, UI components and styles live in `models`, `utils`, `components` and `theme`.
+
+- [Storage](src/repositories/VisitRepository.ts) uses Expo SQLite. A single insert commits the visit, optional resized JPEG and pending state. The form closes only after that write succeeds. The list uses local midnight boundaries. The queue covers every day.
+- [Sync](src/services/SyncService.ts) sends one visit at a time. The local stub records a receipt keyed by the visit UUID. Only an acknowledgement marks the visit synced. If the app stops between those writes, replaying the same UUID is safe. **Synced** means the demo stub accepted the ID. There is no remote backup.
+- [Lifecycle](src/hooks/useVisits.ts) checks the queue on launch, save, foregrounding and reconnect. Failed attempts persist in SQLite and retry after 5, 10, 20 seconds and so on, up to five minutes. Other visits can proceed while one waits. **Retry now** bypasses the delay.
 
 ## Checks
 

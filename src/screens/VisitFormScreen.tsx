@@ -14,8 +14,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import * as Picker from "expo-image-picker";
-import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
+import { getPhoto } from "../services/PhotoService";
 import {
   ArrowLeft,
   Camera,
@@ -27,9 +26,10 @@ import {
   X,
   LockKeyhole,
 } from "lucide-react-native";
-import { outcomes, type Outcome } from "./store";
-import { Action, c, f, styles as s } from "./ui";
-import type { Visits } from "./useVisits";
+import { outcomes, type Outcome } from "../models/Visit";
+import { Action } from "../components/Action";
+import { c, f, styles as s } from "../theme";
+import type { Visits } from "../hooks/useVisits";
 
 const icons = {
   "Order placed": PackageCheck,
@@ -38,34 +38,7 @@ const icons = {
   "Shop closed": Store,
 };
 
-async function getPhoto(camera: boolean) {
-  if (camera && !(await Picker.requestCameraPermissionsAsync()).granted) {
-    Alert.alert(
-      "Camera access needed",
-      "Allow camera access in Settings or choose an existing photo.",
-    );
-    return;
-  }
-  const pick = camera
-    ? Picker.launchCameraAsync
-    : Picker.launchImageLibraryAsync;
-  const result = await pick({ mediaTypes: ["images"], quality: 1 });
-  if (result.canceled) return;
-  const { uri, width, height } = result.assets[0];
-  const context = ImageManipulator.manipulate(uri);
-  if (Math.max(width, height) > 1024)
-    context.resize(width >= height ? { width: 1024 } : { height: 1024 });
-  const image = await context.renderAsync();
-  const { base64 } = await image.saveAsync({
-    format: SaveFormat.JPEG,
-    compress: 0.72,
-    base64: true,
-  });
-  if (!base64) throw new Error("Missing JPEG");
-  return "data:image/jpeg;base64," + base64;
-}
-
-export function VisitForm({
+export function VisitFormScreen({
   close,
   save,
 }: {

@@ -1,14 +1,17 @@
-import NetInfo from "@react-native-community/netinfo";
-import { AppState } from "react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSQLiteContext } from "expo-sqlite";
 import { randomUUID } from "expo-crypto";
-import { dayBounds, VisitStore, type Summary, type Visit } from "./store";
-import { localStub, SyncQueue } from "./sync";
+import { VisitRepository } from "../repositories/VisitRepository";
+import type { Summary, Visit } from "../models/Visit";
+import { dayBounds } from "../utils/dates";
+import { AppState } from "react-native";
+import { watchConnectivity } from "../services/ConnectivityService";
+import { localStub } from "../services/VisitApi";
+import { SyncQueue } from "../services/SyncService";
 
 export function useVisits() {
   const db = useSQLiteContext();
-  const store = useMemo(() => new VisitStore(db), [db]);
+  const store = useMemo(() => new VisitRepository(db), [db]);
   const [rows, setRows] = useState<Summary[] | null>(null);
   const [today, setToday] = useState(new Date());
   const [queued, setQueued] = useState(0);
@@ -49,27 +52,26 @@ export function useVisits() {
     );
     queue.current = worker;
     void refresh();
-    const unsubscribe = NetInfo.addEventListener((state) => {
-      const previous = connected;
-      connected =
-        state.isConnected === true && state.isInternetReachable !== false;
-      setOnline(connected);
-      if (!connected) worker.stop();
-      else if (!previous) void worker.wake();
-    });
-    const listener = AppState.addEventListener("change", (state) => {
-      active = state === "active";
-      if (active) {
-        void refresh();
-        void NetInfo.refresh().catch(() => setOnline(null));
-        void worker.wake();
-      } else worker.stop();
-    });
+    const unsubscribe = watchConnectivity(
+      (online) => {
+        const previous = connected;
+        connected = online;
+        setOnline(online);
+        if (!online) worker.stop();
+        else if (!previous) void worker.wake();
+      },
+      (foreground) => {
+        active = foreground;
+        if (active) {
+          void refresh();
+          void worker.wake();
+        } else worker.stop();
+      },
+    );
     return () => {
       active = false;
       worker.stop();
       unsubscribe();
-      listener.remove();
     };
   }, [store, refresh]);
 
@@ -100,8 +102,9 @@ export function useVisits() {
     void queue.current?.wake(true);
   }
 
+  const loadPhoto = useCallback((id: string) => store.photo(id), [store]);
   return {
-    store,
+    loadPhoto,
     rows,
     today,
     queued,

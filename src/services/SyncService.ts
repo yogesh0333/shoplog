@@ -1,18 +1,7 @@
-import type { Visit, VisitStore } from "./store";
-
+import type { VisitRepository } from "../repositories/VisitRepository";
+import type { Send } from "./VisitApi";
 export const retryDelay = (failures: number) =>
   Math.min(5000 * 2 ** failures, 5 * 60_000);
-
-export type Send = (visit: Visit) => Promise<void>;
-
-export function localStub(store: VisitStore, available: () => boolean): Send {
-  return async ({ id }) => {
-    await new Promise((resolve) => setTimeout(resolve, 650));
-    if (!available()) throw new Error("Stub unavailable");
-    // Replaying after a crash between acceptance and local acknowledgement is safe.
-    await store.acceptAtStub(id);
-  };
-}
 
 export class SyncQueue {
   private running = false;
@@ -21,7 +10,7 @@ export class SyncQueue {
   private timer?: ReturnType<typeof setTimeout>;
 
   constructor(
-    private store: VisitStore,
+    private store: VisitRepository,
     private send: Send,
     private canRun: () => boolean,
     private changed: () => void,

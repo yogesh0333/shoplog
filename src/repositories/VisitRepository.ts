@@ -1,65 +1,9 @@
-export const outcomes = [
-  "Order placed",
-  "Follow-up",
-  "No order",
-  "Shop closed",
-] as const;
-export type Outcome = (typeof outcomes)[number];
+import type { Database } from "../database/SQLiteDatabase";
+import type { Visit, Summary } from "../models/Visit";
+import { dayBounds } from "../utils/dates";
 
-export type Visit = {
-  id: string;
-  shop: string;
-  outcome: Outcome;
-  note: string;
-  createdAt: number;
-  photo: string | null;
-};
-export type Summary = Omit<Visit, "photo"> & {
-  hasPhoto: number;
-  syncedAt: number | null;
-  attempts: number;
-};
-
-// A small subset of expo-sqlite also exercised against Node's SQLite in tests.
-type Param = string | number | null;
-export interface Database {
-  execAsync(sql: string): Promise<void>;
-  runAsync(sql: string, ...args: Param[]): Promise<unknown>;
-  getAllAsync<T>(sql: string, ...args: Param[]): Promise<T[]>;
-  getFirstAsync<T>(sql: string, ...args: Param[]): Promise<T | null>;
-}
-
-export function dayBounds(now: Date) {
-  const start = new Date(now);
-  start.setHours(0, 0, 0, 0);
-  const end = new Date(start);
-  end.setDate(end.getDate() + 1);
-  return [start.getTime(), end.getTime()] as const;
-}
-
-export class VisitStore {
+export class VisitRepository {
   constructor(private db: Database) {}
-
-  init() {
-    return this.db.execAsync(`
-      PRAGMA journal_mode = WAL;
-      PRAGMA synchronous = FULL;
-      CREATE TABLE IF NOT EXISTS visits (
-        id TEXT PRIMARY KEY NOT NULL,
-        shop TEXT NOT NULL,
-        outcome TEXT NOT NULL,
-        note TEXT NOT NULL,
-        createdAt INTEGER NOT NULL,
-        photo TEXT,
-        syncedAt INTEGER,
-        attempts INTEGER NOT NULL DEFAULT 0,
-        retryAt INTEGER NOT NULL DEFAULT 0
-      );
-      CREATE INDEX IF NOT EXISTS by_day ON visits(createdAt);
-      CREATE INDEX IF NOT EXISTS queue ON visits(retryAt) WHERE syncedAt IS NULL;
-      CREATE TABLE IF NOT EXISTS stub_receipts (id TEXT PRIMARY KEY NOT NULL);
-    `);
-  }
 
   // The photo and pending status commit in the same statement as the visit.
   save(v: Visit) {
