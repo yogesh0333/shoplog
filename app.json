@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "Shoplog",
+    "slug": "shoplog",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": { "bundleIdentifier": "dev.shoplog.visits" },
+    "android": { "package": "dev.shoplog.visits", "allowBackup": false },
+    "plugins": [
+      "expo-sqlite",
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Take a photo of the storefront for your visit log.",
+          "photosPermission": "Choose a storefront photo for your visit log.",
+          "microphonePermission": false
+        }
+      ]
+    ]
+  }
+}
